@@ -1,9 +1,7 @@
-// Reisplan Zweden — statische app voor GitHub Pages.
-// Data staat in data/reisplan.json in de repo. Lezen kan zonder token;
-// bewerken gaat via de GitHub Contents API met een persoonlijk token.
+// Reisplan Zweden — statische app voor GitHub Pages met Google Sheets als opslag.
+// Lezen kan zonder code; bewerken vraagt de gedeelde code (EDIT_KEY in Apps Script).
 {
-  const CFG = { owner: 'JKunst', repo: 'zweden', path: 'data/reisplan.json', branch: 'main' };
-  const API = `https://api.github.com/repos/${CFG.owner}/${CFG.repo}/contents/${CFG.path}`;
+  const API = window.REISPLAN_API || '';
   const COLORS = { onderweg: '#6b7a83', binnenland: '#2f7d4f', kust: '#1f78a8', eiland: '#d6127e' };
   const KINDS = Object.keys(COLORS);
 
@@ -12,9 +10,8 @@
   const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } };
 
-  let state = { rev: 0, stops: [] };
-  let sha = null;
-  let token = lsGet('reisplan_token') || '';
+  let state = { stops: [] };
+  let token = lsGet('reisplan_code') || '';
   let pick = null;      // {mode:'new'} of {mode:'edit', id}
   let newLoc = null;    // {lat,lng} voor nieuwe bestemming
   let saving = false;
@@ -32,68 +29,48 @@
     clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms);
   }
 
-  function b64decode(b64) {
-    const bin = atob(b64.replace(/\s/g, ''));
-    return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
-  }
-  function b64encode(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(bin);
-  }
-  const headers = () => ({ Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' });
+  // ---------- opslag (Apps Script) ----------
+  const configured = /^https:\/\/script\.google(usercontent)?\.com\//.test(API);
+  let lastJson = '';
 
-  // ---------- opslag ----------
   async function fetchData() {
-    if (token) {
-      const r = await fetch(`${API}?ref=${CFG.branch}&t=${Date.now()}`, { headers: headers(), cache: 'no-store' });
-      if (r.status === 401 || r.status === 403) throw Object.assign(new Error('token'), { code: 'token' });
-      if (!r.ok) throw new Error(`GitHub gaf ${r.status}`);
-      const j = await r.json();
-      sha = j.sha;
-      return JSON.parse(b64decode(j.content));
-    }
-    const r = await fetch(`data/reisplan.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) throw new Error(`Kon data niet laden (${r.status})`);
-    return r.json();
+    if (!configured) throw new Error('Zet eerst de Apps Script-URL in config.js');
+    const r = await fetch(`${API}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`Laden mislukt (${r.status})`);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Laden mislukt');
+    return j.stops || [];
+  }
+
+  function apply(stops, force) {
+    const json = JSON.stringify(stops);
+    if (!force && json === lastJson) return;
+    lastJson = json;
+    state = { stops };
+    render();
   }
 
   async function refresh(force = false) {
-    try {
-      const data = await fetchData();
-      data.stops ||= [];
-      if (force || (data.rev | 0) !== (state.rev | 0) || data.stops.length !== state.stops.length) {
-        state = data;
-        render();
-      }
-    } catch (e) {
-      if (e.code === 'token') { toast('Token werkt niet (verlopen of geen schrijfrechten). Je bent uitgelogd.'); setToken(''); return refresh(true); }
-      toast(e.message || 'Laden mislukt');
-    }
+    try { apply(await fetchData(), force); }
+    catch (e) { toast(e.message || 'Laden mislukt'); }
   }
 
-  // Past een wijziging toe op de nieuwste versie en commit die. Bij een conflict opnieuw.
-  async function commit(mutate, message) {
-    if (!token) { toast('Alleen lezen: vul eerst een GitHub-token in.'); return false; }
+  // Content-Type text/plain houdt het een 'simple request', zodat Apps Script geen CORS-preflight krijgt.
+  async function call(action, payload = {}) {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, key: token, ...payload }) });
+    if (!r.ok) throw new Error(`Opslaan mislukt (${r.status})`);
+    return r.json();
+  }
+
+  async function commit(action, payload) {
+    if (!token) { toast('Alleen lezen: vul eerst de code in.'); return false; }
     saving = true; setMode('Opslaan…');
     try {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const data = await fetchData();
-        data.stops ||= [];
-        mutate(data);
-        data.rev = (data.rev | 0) + 1;
-        const r = await fetch(API, {
-          method: 'PUT', headers: headers(),
-          body: JSON.stringify({ message, branch: CFG.branch, sha, content: b64encode(JSON.stringify(data, null, 2) + '\n') })
-        });
-        if (r.ok) { sha = (await r.json()).content.sha; state = data; render(); return true; }
-        if (r.status === 409 || r.status === 422) continue; // iemand anders schreef net, opnieuw
-        if (r.status === 401 || r.status === 403) { toast('Geen schrijfrechten met dit token.'); return false; }
-        toast(`Opslaan mislukt (${r.status})`); return false;
-      }
-      toast('Opslaan mislukt: te veel gelijktijdige wijzigingen. Probeer het nog eens.');
-      return false;
+      const j = await call(action, payload);
+      if (j.error === 'code') { toast('De code klopt niet meer. Je bent uitgelogd.'); setToken(''); return false; }
+      if (!j.ok) { toast(j.error || 'Opslaan mislukt'); return false; }
+      apply(j.stops || [], true);
+      return true;
     } catch (e) {
       toast(e.message || 'Opslaan mislukt'); return false;
     } finally {
@@ -101,10 +78,7 @@
     }
   }
 
-  const patchStop = (id, changes, label) => commit(d => {
-    const s = d.stops.find(x => x.id === id);
-    if (s) Object.assign(s, changes, { updated: Date.now() / 1000 });
-  }, `Reisplan: ${label} bijgewerkt`);
+  const patchStop = (id, changes) => commit('update', { id, changes });
 
   // ---------- kaart ----------
   const map = L.map('map', { zoomControl: true }).setView([57.2, 15.5], 5);
@@ -127,7 +101,7 @@
       m.bindPopup(`<b>${esc(s.name)}</b><br>${esc(fmt(s.start))} – ${esc(fmt(s.end))}${s.camping ? '<br>' + esc(s.camping) : ''}`);
       m.on('dragend', e => {
         const p = e.target.getLatLng();
-        patchStop(s.id, { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) }, s.name);
+        patchStop(s.id, { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) });
       });
       m.on('click', () => highlight(s.id));
     });
@@ -147,7 +121,7 @@
     if (pick.mode === 'new') setNewLoc(p, null);
     else {
       const s = state.stops.find(x => x.id === pick.id);
-      if (s) patchStop(s.id, p, s.name);
+      if (s) patchStop(s.id, p);
     }
     setPick(null);
   });
@@ -199,7 +173,7 @@
     if (f === 'name' && !v.trim()) { el.value = s.name; return toast('Naam mag niet leeg zijn'); }
     if (f === 'start' || f === 'end') v = v || null;
     if ((s[f] ?? '') === (v ?? '')) return;
-    patchStop(id, { [f]: v }, s.name);
+    patchStop(id, { [f]: v });
   });
 
   $('table').addEventListener('click', e => {
@@ -209,7 +183,7 @@
     if (b.dataset.act === 'zoom') { map.setView([s.lat, s.lng], 9); document.querySelector('.mapwrap').scrollIntoView({ behavior: 'smooth' }); }
     if (b.dataset.act === 'pick') { setPick({ mode: 'edit', id }); document.querySelector('.mapwrap').scrollIntoView({ behavior: 'smooth' }); }
     if (b.dataset.act === 'del' && confirm(`${s.name} verwijderen?`)) {
-      commit(d => { d.stops = d.stops.filter(x => x.id !== id); }, `Reisplan: ${s.name} verwijderd`);
+      commit('delete', { id });
     }
   });
 
@@ -265,13 +239,12 @@
     e.preventDefault();
     const name = $('fName').value.trim(); if (!name) return;
     const stop = {
-      id: Math.random().toString(36).slice(2, 12), name,
-      start: $('fStart').value || null, end: $('fEnd').value || null,
+      name, start: $('fStart').value || null, end: $('fEnd').value || null,
       kind: $('fKind').value, camping: '', notes: $('fNotes').value.trim(),
-      lat: newLoc?.lat ?? null, lng: newLoc?.lng ?? null, updated: Date.now() / 1000
+      lat: newLoc?.lat ?? null, lng: newLoc?.lng ?? null
     };
     if (stop.start && stop.end && stop.end < stop.start) return toast('De einddatum ligt voor de begindatum');
-    const ok = await commit(d => { d.stops.push(stop); }, `Reisplan: ${name} toegevoegd`);
+    const ok = await commit('add', { stop });
     if (ok) {
       e.target.reset(); newLoc = null; temp?.remove(); temp = null;
       $('fLoc').textContent = 'Nog geen locatie gekozen.';
@@ -288,7 +261,7 @@
     $('addForm').classList.toggle('off', !token);
   }
   function setToken(t) {
-    token = t; lsSet('reisplan_token', t || null);
+    token = t; lsSet('reisplan_code', t || null);
     setMode(); render();
   }
   $('tokenBox').addEventListener('submit', async e => {
@@ -296,12 +269,12 @@
     const t = $('token').value.trim(); if (!t) return;
     token = t;
     try {
-      await fetchData();
+      const j = await call('check');
+      if (!j.ok) throw new Error(j.error === 'code' ? 'Deze code klopt niet' : (j.error || 'Controle mislukt'));
       setToken(t); $('token').value = '';
       toast('Bewerken staat aan');
-      refresh(true);
     } catch (err) {
-      token = ''; toast(err.code === 'token' ? 'Dit token heeft geen toegang tot de repo' : (err.message || 'Inloggen mislukt'));
+      token = ''; toast(err.message || 'Controle mislukt');
     }
   });
   $('btnLogout').addEventListener('click', () => setToken(''));

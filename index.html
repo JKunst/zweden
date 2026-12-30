@@ -17,7 +17,7 @@
   </div>
   <form id="tokenBox" class="token">
     <span id="mode" class="mode">Alleen lezen</span>
-    <input id="token" type="password" autocomplete="off" placeholder="GitHub-token" aria-label="GitHub-token">
+    <input id="token" type="password" autocomplete="off" placeholder="Code" aria-label="Code om te bewerken">
     <button type="submit" id="btnToken">Bewerken</button>
     <button type="button" id="btnLogout" class="ghost" hidden>Uitloggen</button>
   </form>
@@ -72,13 +72,14 @@
         <tbody></tbody>
       </table>
     </div>
-    <p class="muted small">Elke wijziging wordt als commit in data/reisplan.json opgeslagen. Wie met een token werkt, ziet wijzigingen van de ander binnen ongeveer 20 seconden. Versleep een punt op de kaart om de locatie aan te passen.</p>
+    <p class="muted small">Alles staat in een Google Sheet. Wijzigingen van de ander verschijnen binnen ongeveer 20 seconden; ook wat je direct in de sheet aanpast. Versleep een punt op de kaart om de locatie aan te passen.</p>
   </section>
 </main>
 
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

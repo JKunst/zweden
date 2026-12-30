@@ -1,7 +1,7 @@
 # Reisplan Zweden
 
-Een gedeeld reisplan met kaart en tabel, als statische site voor GitHub Pages.
-Alle bestemmingen staan in [`data/reisplan.json`](data/reisplan.json).
+Een gedeeld reisplan met kaart en tabel. De site draait op GitHub Pages,
+de gegevens staan in een Google Sheet die via een Apps Script-web-app wordt gelezen en bijgewerkt.
 
 ## Wat het doet
 
@@ -10,38 +10,46 @@ Alle bestemmingen staan in [`data/reisplan.json`](data/reisplan.json).
 - Bestemmingen toevoegen via zoeken (Nominatim) of door op de kaart te tikken
 - Punten verslepen om de locatie aan te passen
 - Melding bij gaten of overlap tussen etappes
-- Wijzigingen van de ander verschijnen binnen ongeveer 20 seconden
+- Wijzigingen van de ander, ook die direct in de sheet, verschijnen binnen ongeveer 20 seconden
 
-## GitHub Pages aanzetten
+## 1. Google Sheet en Apps Script
 
-1. Ga in de repo naar **Settings → Pages**.
-2. Kies bij *Build and deployment*: **Deploy from a branch**, branch `main`, map `/ (root)`.
-3. Na een minuut staat de site op `https://jkunst.github.io/zweden/`.
+1. Maak een nieuwe Google Sheet, bijvoorbeeld *Reisplan Zweden*.
+2. Open **Extensies → Apps Script**. Vervang de inhoud van `Code.gs` door [`apps-script/Code.gs`](apps-script/Code.gs) en sla op.
+3. Ga naar **Projectinstellingen (tandwiel) → Scripteigenschappen → Eigenschap toevoegen**:
+   naam `EDIT_KEY`, waarde: een zelfgekozen code om te mogen bewerken.
+4. Kies in de editor de functie **setup** en klik op **Uitvoeren**. Geef toestemming als Google erom vraagt.
+   Dit maakt het tabblad *Reisplan* aan en vult de huidige route.
+5. Klik op **Implementeren → Nieuwe implementatie → Type: Web-app**:
+   - *Uitvoeren als*: **Ikzelf**
+   - *Wie heeft toegang*: **Iedereen**
+6. Kopieer de URL die eindigt op `/exec`.
 
-Zonder token kan iedereen met de link het plan bekijken (de repo is publiek).
+Pas je later `Code.gs` aan, kies dan **Implementeren → Implementaties beheren → bewerken → Nieuwe versie**,
+anders blijft de oude versie draaien.
 
-## Bewerken: een token per persoon
+## 2. De site koppelen
 
-Bewerken gaat via de GitHub-API. Daarvoor heeft ieder een eigen fine-grained token nodig:
+Zet de `/exec`-URL in [`config.js`](config.js):
 
-1. Ga naar **GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-2. *Repository access*: **Only select repositories** → `JKunst/zweden`.
-3. *Permissions → Repository permissions → Contents*: **Read and write**.
-4. Kies een vervaldatum (bijvoorbeeld tot na de vakantie) en maak het token aan.
-5. Plak het token op de site in het veld **GitHub-token** en klik op **Bewerken**.
+```js
+window.REISPLAN_API = 'https://script.google.com/macros/s/.../exec';
+```
 
-Werkt je partner met een eigen GitHub-account, voeg die dan eerst toe als collaborator
-(**Settings → Collaborators**), zodat die een token voor deze repo kan maken.
+Commit en push.
 
-Het token blijft alleen in de browser (localStorage) en wordt nergens anders opgeslagen.
-Zet het nooit in de repo. **Uitloggen** haalt het uit de browser.
+## 3. GitHub Pages aanzetten
 
-## Hoe opslaan werkt
+**Settings → Pages → Deploy from a branch**, branch `main`, map `/ (root)`.
+De site staat dan op `https://jkunst.github.io/zweden/`.
 
-Elke wijziging is een commit op `data/reisplan.json`. De app haalt eerst de nieuwste
-versie op, past de wijziging toe en schrijft die terug. Schreef iemand anders net
-tegelijk, dan probeert de app het opnieuw op de nieuwe versie, zodat er niets verloren gaat.
-De volledige geschiedenis staat in de commits.
+## Bewerken
+
+Vul op de site de code in (de waarde van `EDIT_KEY`) en klik op **Bewerken**.
+De code blijft alleen in je browser. Iedereen met de link kan het plan bekijken;
+alleen wie de code kent, kan het aanpassen. Je kunt ook gewoon in de Google Sheet zelf werken.
+
+Een andere code nodig? Pas `EDIT_KEY` aan in de scripteigenschappen. Opnieuw implementeren is niet nodig.
 
 ## Lokaal draaien
 
