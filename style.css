@@ -75,3 +75,6 @@ tr.sel td{background:light-dark(#fde7f2,#3a1c2c)}
   td.n{text-align:left;padding-top:8px}
   td.acts{white-space:normal}
 }
+.nav{display:flex;gap:6px}
+.nav a{padding:8px 14px;border-radius:99px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.nav a[aria-current]{background:var(--ink);color:var(--land)}

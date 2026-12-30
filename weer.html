@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weer in juli en augustus · Reisplan Zweden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.wx-main{display:block}
+.wx-top{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.wx-top{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.wx-map{position:relative;height:50vh;min-height:320px}
+#wmap{position:absolute;inset:0;background:var(--sea)}
+.rank{padding:16px clamp(16px,3vw,32px)}
+.rank h2{margin-top:4px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.bar .track{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar .fill{height:100%;border-radius:7px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;padding:8px clamp(16px,3vw,32px) 32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h3{margin:0;font-size:19px;font-weight:800;display:flex;gap:8px;align-items:center}
+.card .when{color:var(--muted);font-size:14px;margin:2px 0 8px}
+.stay{background:light-dark(#e7f1fb,#163447);border-radius:8px;padding:8px 10px;font-size:15px;margin:8px 0}
+.stay strong{font-size:17px}
+.months{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.months th,.months td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+.months th:first-child,.months td:first-child{text-align:left;color:var(--muted);font-weight:400}
+.chart{width:100%;height:auto;display:block;margin-top:4px}
+.chart text{font:12px Overpass,system-ui,sans-serif;fill:var(--muted)}
+.status{padding:10px clamp(16px,3vw,32px);color:var(--brown);font-weight:600}
+.note{padding:0 clamp(16px,3vw,32px) 32px;color:var(--muted);font-size:14px;max-width:80ch}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:4px}
+.key i{display:inline-block;width:12px;height:8px;margin-right:4px;vertical-align:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Weer in juli en augustus</h1>
+    <p class="summary">Gemiddelden over 2006–2025 per bestemming uit jullie reisplan</p>
+  </div>
+  <nav class="nav"><a href="./">Reisplan</a><a href="weer.html" aria-current="page">Weer</a></nav>
+</header>
+
+<main class="wx-main">
+  <div class="wx-top">
+    <section class="wx-map"><div id="wmap" aria-label="Kaart met regendagen per bestemming"></div>
+      <div class="legend"><span><i class="dot" style="background:#e0a21b"></i>droog</span><span><i class="dot" style="background:#7fb3c9"></i>gemiddeld</span><span><i class="dot" style="background:#1f4f8a"></i>nat</span><span>· getal = regendagen per 10 dagen tijdens jullie verblijf</span></div>
+    </section>
+    <section class="rank">
+      <h2>Kans op regen tijdens jullie verblijf</h2>
+      <p class="muted small">Regendagen (≥ 1 mm) per 10 dagen, voor de data in het reisplan</p>
+      <div id="rank"></div>
+    </section>
+  </div>
+  <p id="status" class="status">Reisplan laden…</p>
+  <section id="cards" class="cards"></section>
+  <p class="note">Bron: ERA5-heranalyse via Open-Meteo, dagwaarden 2006–2025 op een raster van ongeveer 25 km. Een regendag is een dag met minstens 1 mm neerslag. Dit zijn klimaatgemiddelden, geen weersverwachting: één zomer kan flink afwijken. Bestemmingen die je in het reisplan toevoegt, verschijnen hier vanzelf.</p>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="weer.js"></script>
+</body>
+</html>
