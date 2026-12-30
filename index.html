@@ -28,6 +28,7 @@
   <section class="mapwrap">
     <div id="map" aria-label="Kaart met bestemmingen"></div>
     <div id="pickHint" class="hint" hidden></div>
+    <button type="button" id="btnAddMap" class="addbtn">+ Bestemming</button>
     <div class="legend">
       <span><i class="dot onderweg"></i>onderweg</span>
       <span><i class="dot binnenland"></i>binnenland</span>
@@ -39,6 +40,7 @@
   <section class="panel">
     <form id="addForm" class="add">
       <h2>Bestemming toevoegen</h2>
+      <p class="lock">Vul rechtsboven de code in en klik op Bewerken. Daarna kun je toevoegen.</p>
       <div class="grid">
         <label>Naam<input id="fName" required maxlength="120" placeholder="bijv. Höga Kusten"></label>
         <label>Van<input id="fStart" type="date"></label>

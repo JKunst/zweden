@@ -41,7 +41,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 
 .panel{padding:8px clamp(16px,3vw,32px) 40px;container-type:inline-size}
 .add{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px 16px;margin-top:16px}
-.add.off{display:none}
+.add .lock{display:none;background:#f9eeda;color:#6b4500;padding:8px 12px;border-radius:8px;font-size:14px;margin:0 0 10px}
+.add.off .lock{display:block}
+.addbtn{position:absolute;z-index:500;right:10px;bottom:24px;background:var(--route);color:#fff;border:0;font-weight:600;box-shadow:0 2px 6px #0004}
+.popadd{min-height:36px;margin-top:6px;background:var(--route);color:#fff;border:0;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .grid label,.add label{font-size:14px;color:var(--muted);display:grid;gap:4px}
 .grid .wide{grid-column:1/-1}

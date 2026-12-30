@@ -116,7 +116,16 @@
   }
 
   map.on('click', e => {
-    if (!pick) return;
+    if (!pick) {
+      const p = { lat: +e.latlng.lat.toFixed(5), lng: +e.latlng.lng.toFixed(5) };
+      const box = document.createElement('div');
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'popadd'; b.textContent = 'Bestemming hier toevoegen';
+      b.addEventListener('click', () => { map.closePopup(); setNewLoc(p, null); openForm(); });
+      box.append(b);
+      L.popup().setLatLng(e.latlng).setContent(box).openOn(map);
+      return;
+    }
     const p = { lat: +e.latlng.lat.toFixed(5), lng: +e.latlng.lng.toFixed(5) };
     if (pick.mode === 'new') setNewLoc(p, null);
     else {
@@ -210,6 +219,12 @@
   function render() { renderMap(); renderTable(); renderSummary(); }
 
   // ---------- toevoegen ----------
+  function openForm() {
+    $('addForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (token) setTimeout(() => $('fName').focus({ preventScroll: true }), 400);
+    else setTimeout(() => $('token').focus({ preventScroll: true }), 400);
+  }
+  $('btnAddMap').addEventListener('click', openForm);
   $('btnPick').addEventListener('click', () => setPick({ mode: 'new' }));
 
   async function search() {
@@ -237,6 +252,7 @@
 
   $('addForm').addEventListener('submit', async e => {
     e.preventDefault();
+    if (!token) { toast('Vul eerst de code in en klik op Bewerken.'); $('token').focus(); return; }
     const name = $('fName').value.trim(); if (!name) return;
     const stop = {
       name, start: $('fStart').value || null, end: $('fEnd').value || null,
