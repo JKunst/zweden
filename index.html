@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reisplan Zweden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Reisplan Zweden</h1>
+    <p id="summary" class="summary">Laden…</p>
+  </div>
+  <form id="tokenBox" class="token">
+    <span id="mode" class="mode">Alleen lezen</span>
+    <input id="token" type="password" autocomplete="off" placeholder="GitHub-token" aria-label="GitHub-token">
+    <button type="submit" id="btnToken">Bewerken</button>
+    <button type="button" id="btnLogout" class="ghost" hidden>Uitloggen</button>
+  </form>
+</header>
+
+<main>
+  <section class="mapwrap">
+    <div id="map" aria-label="Kaart met bestemmingen"></div>
+    <div id="pickHint" class="hint" hidden></div>
+    <div class="legend">
+      <span><i class="dot onderweg"></i>onderweg</span>
+      <span><i class="dot binnenland"></i>binnenland</span>
+      <span><i class="dot kust"></i>kust</span>
+      <span><i class="dot eiland"></i>eiland</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <form id="addForm" class="add">
+      <h2>Bestemming toevoegen</h2>
+      <div class="grid">
+        <label>Naam<input id="fName" required maxlength="120" placeholder="bijv. Höga Kusten"></label>
+        <label>Van<input id="fStart" type="date"></label>
+        <label>Tot<input id="fEnd" type="date"></label>
+        <label>Soort
+          <select id="fKind">
+            <option value="kust">kust</option>
+            <option value="eiland">eiland</option>
+            <option value="binnenland">binnenland</option>
+            <option value="onderweg">onderweg</option>
+          </select>
+        </label>
+        <label class="wide">Notities<input id="fNotes" maxlength="2000"></label>
+      </div>
+      <div class="loc">
+        <div class="search">
+          <input id="fSearch" type="search" placeholder="Zoek plaats…" aria-label="Zoek plaats">
+          <button type="button" id="btnSearch">Zoek</button>
+          <button type="button" id="btnPick" class="ghost">Kies op kaart</button>
+        </div>
+        <ul id="results" class="results"></ul>
+        <p id="fLoc" class="muted">Nog geen locatie gekozen.</p>
+      </div>
+      <button type="submit" class="primary">Toevoegen</button>
+    </form>
+
+    <h2>Etappes</h2>
+    <p id="warnings" class="warnings"></p>
+    <div class="tablewrap">
+      <table id="table" class="stack">
+        <thead><tr><th>#</th><th>Bestemming</th><th>Van</th><th>Tot</th><th>Nachten</th><th>Soort</th><th>Camping</th><th>Notities</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted small">Elke wijziging wordt als commit in data/reisplan.json opgeslagen. Wie met een token werkt, ziet wijzigingen van de ander binnen ongeveer 20 seconden. Versleep een punt op de kaart om de locatie aan te passen.</p>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
